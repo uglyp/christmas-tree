@@ -1,0 +1,17 @@
+# 本地环境
+.DS_Store
+__pycache__/
+*.pyc
+
+# 网页打包和视频导出的产物
+/dist/
+/christmas-tree.zip
+/*.mp4
+/*.webm
+/*.png
+
+# 生成音画素材的工具与原始采样，网页使用已生成的素材
+/export_video.py
+/src/landscape.py
+/src/soundtrack.py
+/src/samples/

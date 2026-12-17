@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050d20">
+<title>冬夜星愿 · Merry Christmas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffda92' d='M18 0L22 14 36 18 22 22 18 36 14 22 0 18 14 14Z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Christmas;src:url('data:font/ttf;base64,{{GreatVibes.ttf}}') format('truetype');font-display:swap}
+{{style.css}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="雪夜里的旋转圣诞树，轻点画面让星光汇成爱心，左右拖动旋转，长按或点击树顶召唤雪橇。" tabindex="0"></canvas>
+<header class="chrome">
+  <div class="brand">
+    <svg viewBox="0 0 36 42" fill="none" aria-hidden="true">
+      <path d="M18 1 19.4 5.2 24 6.6 19.4 8 18 12.4 16.6 8 12 6.6 16.6 5.2Z" fill="currentColor"/>
+      <path d="M17.2 11.4C14.9 14 11.7 16.9 8.5 18.1C13.4 19.3 19.3 16 22.1 15.9C24.8 15.9 24 17.5 21.8 18.9C17.6 21.6 9.4 24.9 5.5 25.5C13.7 26.6 21 21.8 26.3 22.3C29.4 22.7 24.1 26.4 18.3 28.5C13.1 30.4 6.9 32.4 2.5 33.1C12.4 34.7 23 28.5 32.7 30.3M18 34V40" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7.4" cy="12" r="1.1" fill="currentColor"/><circle cx="28.6" cy="17" r="1.15" fill="currentColor"/>
+    </svg>
+    <span>冬夜星愿</span>
+  </div>
+  <nav aria-label="画面控制">
+    <button id="music" class="round" aria-label="播放初雪来信" aria-pressed="false" title="播放《初雪来信》 · M">
+      <svg viewBox="0 0 24 24"><path d="M9 17.1V6l11-3v11M9 9l11-3"/><ellipse cx="6" cy="18" rx="3.2" ry="2.4" transform="rotate(-18 6 18)"/><ellipse cx="17" cy="15" rx="3.2" ry="2.4" transform="rotate(-18 17 15)"/></svg>
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button id="pause" class="round" aria-label="暂停动画" title="暂停动画">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.6"/></svg>
+    </button>
+    <button id="save" class="round" aria-label="保存画面" aria-expanded="false" aria-controls="downloads" title="保存画面">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+    </button>
+    <button id="expand" class="round" aria-label="全屏" title="全屏 · F">
+      <svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/></svg>
+    </button>
+    <section id="downloads" class="pop" hidden>
+      <button id="card"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>保存互动贺卡<small>HTML</small></button>
+      <button id="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m5 19 9-8 7 6"/></svg>保存图片<small>PNG</small></button>
+      <button id="movie"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></svg>录制动画<small>12 秒</small></button>
+    </section>
+  </nav>
+</header>
+<footer class="chrome">
+  <div class="colors" role="group" aria-label="圣诞树配色">
+    <button class="swatch" aria-label="松林鎏金" title="松林鎏金" aria-pressed="true"></button>
+    <button class="swatch" aria-label="玫瑰初雪" title="玫瑰初雪" aria-pressed="false"></button>
+    <button class="swatch" aria-label="冰蓝月光" title="冰蓝月光" aria-pressed="false"></button>
+    <span id="palette">松林鎏金</span>
+  </div>
+  <button id="wish" title="轻点许愿，拖动旋转，长按画面召唤雪橇">
+    <span id="tip" aria-live="polite">轻点许愿 · 长按唤来雪橇</span>
+  </button>
+  <button id="edit" class="pill">
+    <svg viewBox="0 0 24 24"><path d="m3 21 13-13M6 18C4 12 9 4 21 3c-.2 4-1.2 7.1-2.8 9.6l-4.5.8 2.8 1.3Q12 19 6 18Z"/></svg>写祝福
+  </button>
+</footer>
+<dialog id="editor">
+  <form method="dialog">
+    <h1>写下圣诞祝福</h1>
+    <label for="greeting">祝福会出现在圣诞树下方</label>
+    <input id="greeting" maxlength="30" autocomplete="off" placeholder="想和你一起，看每一年的初雪">
+    <div class="actions">
+      <button id="cancel" type="button">取消</button>
+      <button value="apply" class="apply">点亮祝福</button>
+    </div>
+  </form>
+</dialog>
+<div id="status" role="status" hidden></div>
+<button id="restore" hidden aria-label="显示控制栏">显示控制栏</button>
+<noscript>请在浏览器中启用 JavaScript 观看动画。</noscript>
+<script>
+'use strict';
+const landscape = ['data:image/webp;base64,{{winter.webp}}','data:image/webp;base64,{{winter-tall.webp}}'];
+const songUrl = 'data:audio/mpeg;base64,{{first-snow.mp3}}';
+const {cues,chords} = {{cues.json}};
+{{renderer.js}}
+{{scene.js}}
+{{tree.js}}
+{{music.js}}
+{{magic.js}}
+{{controls.js}}
+</script>
+<!-- 《初雪来信》吉他单音：Nicholas Brosowsky / tonejs-instruments（Karoryfer、Iowa），https://github.com/nbrosowsky/tonejs-instruments ，CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ ，经剪辑、移调和混音。 -->
+<!-- Great Vibes
+{{OFL.txt}}
+-->
+</body>
+</html>
