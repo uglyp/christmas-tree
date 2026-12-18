@@ -14,9 +14,11 @@ def build():
     """把景物、字体、样式及动画程序一起打包，避免运行时的网络请求。"""
     html = (SRC / 'page.html').read_text(encoding='utf8')
     for name in ['style.css', 'renderer.js', 'scene.js', 'tree.js', 'music.js', 'cues.json',
-                 'magic.js', 'controls.js', 'OFL.txt']:
+                 'magic.js', 'ornaments.js', 'companion-art.js', 'companions.js',
+                 'letters.js', 'controls.js', 'OFL.txt']:
         html = html.replace(f'{{{{{name}}}}}', (SRC/name).read_text(encoding='utf8').strip())
-    for name in ['winter.webp', 'winter-tall.webp', 'GreatVibes.ttf', 'first-snow.mp3']:
+    for name in ['winter.webp', 'winter-tall.webp', 'GreatVibes.ttf', 'first-snow.mp3',
+                 'charms.svg']:
         html = html.replace(f'{{{{{name}}}}}', b64encode((SRC/name).read_bytes()).decode('ascii'))
     OUTPUT.write_text(html, encoding='utf8')
 

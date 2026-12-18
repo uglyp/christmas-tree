@@ -186,9 +186,9 @@ function atCrown(x,y){
 function wishLights(t){
   const age=t-magic.flying;
   if(age<8.6)tip('把这场雪，送给你');
-  else if(t-state.start<6)tip('愿心愿落在你手心');
+  else if(t-state.start<6)tip('轩，愿你的心愿都成真');
   else if(magic.over)tip('轻点树顶，唤来雪橇');
-  else tip('轻点许愿 · 长按唤来雪橇');
+  else tip('点树许愿 · 点小伙伴拆信 · 长按唤来雪橇');
   if(!canWish())return;
   renderer.lights(true);
   const d=state.drag;

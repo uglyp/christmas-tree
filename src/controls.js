@@ -82,11 +82,17 @@ function bind(){
     }
     else if(e.timeStamp-d.stamp>110)state.speed=0;
   };
-  addEventListener('resize',()=>{resize();paint()});
+  let pendingResize;
+  addEventListener('resize',()=>{
+    cancelAnimationFrame(pendingResize);
+    pendingResize=requestAnimationFrame(()=>{resize();paint()});
+  });
   canvas.onpointerleave=()=>{magic.over=false;canvas.style.cursor=''};
 }
 async function init(){
-  await Promise.all([document.fonts.load('64px Christmas'),...pictures.map(pic=>pic.decode())]);
+  await Promise.all([document.fonts.load('64px Christmas'),$('charms').decode(),...pictures.map(pic=>pic.decode())]);
+  setupLetters();
+  makeCharms();
   setTheme(state.theme);
   updatePause();
   showMusic();
@@ -112,7 +118,7 @@ function saveFile(blob,ext){
   if(!blob?.size){notice('没有取得画面，请再试一次');return}
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);
-  link.download='冬夜星愿 · '+$('palette').textContent+'.'+ext;
+  link.download='轩的圣诞夜 · '+$('palette').textContent+'.'+ext;
   document.body.append(link);
   link.click(); link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
@@ -213,12 +219,17 @@ function toolbar(){
     state.text=field.value.trim()||defaultText;
     preferences.set('text',state.text);
     preferences.set('custom',1);
-    resize();paint();
+    makeTitle();
+    renderer.upload(lettering);
+    paint();
     if(!state.recording&&!state.paused)replay();
   };
-  editor.addEventListener('click',e=>{
-    const r=editor.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)editor.close('cancel');
+  document.querySelectorAll('dialog').forEach(dialog=>{
+    dialog.addEventListener('click',event=>{
+      if(event.target!==dialog)return;
+      const rect=dialog.getBoundingClientRect();
+      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close('cancel');
+    });
   });
   $('save').onclick=()=>toggleMenu($('downloads').hidden);
   $('card').onclick=saveCard;
@@ -240,7 +251,7 @@ function toolbar(){
       'M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4');
   });
   addEventListener('keydown',e=>{
-    if(editor.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+    if(editor.open||$('letter').open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
     if(e.key==='Escape'){toggleMenu(false);hideChrome(false)}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();replay()}
     if(e.code==='KeyF')fullView();

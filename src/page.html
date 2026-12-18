@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050d20">
-<title>冬夜星愿 · Merry Christmas</title>
+<meta name="theme-color" content="#190e28">
+<title>轩的圣诞夜 · Merry Christmas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffda92' d='M18 0L22 14 36 18 22 22 18 36 14 22 0 18 14 14Z'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Christmas;src:url('data:font/ttf;base64,{{GreatVibes.ttf}}') format('truetype');font-display:swap}
@@ -13,6 +13,12 @@
 </head>
 <body>
 <canvas id="scene" aria-label="雪夜里的旋转圣诞树，轻点画面让星光汇成爱心，左右拖动旋转，长按或点击树顶召唤雪橇。" tabindex="0"></canvas>
+<img id="charms" alt="" hidden src="data:image/svg+xml;base64,{{charms.svg}}">
+<div id="stationery" role="group" aria-label="给轩的三封信">
+  <button id="bunny" aria-label="拆开邦尼兔的信" aria-haspopup="dialog"></button>
+  <button id="melody" aria-label="拆开美乐蒂的信" aria-haspopup="dialog"></button>
+  <button id="kitty" aria-label="拆开 Hello Kitty 的信" aria-haspopup="dialog"></button>
+</div>
 <header class="chrome">
   <div class="brand">
     <svg viewBox="0 0 36 42" fill="none" aria-hidden="true">
@@ -20,7 +26,7 @@
       <path d="M17.2 11.4C14.9 14 11.7 16.9 8.5 18.1C13.4 19.3 19.3 16 22.1 15.9C24.8 15.9 24 17.5 21.8 18.9C17.6 21.6 9.4 24.9 5.5 25.5C13.7 26.6 21 21.8 26.3 22.3C29.4 22.7 24.1 26.4 18.3 28.5C13.1 30.4 6.9 32.4 2.5 33.1C12.4 34.7 23 28.5 32.7 30.3M18 34V40" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="7.4" cy="12" r="1.1" fill="currentColor"/><circle cx="28.6" cy="17" r="1.15" fill="currentColor"/>
     </svg>
-    <span>冬夜星愿</span>
+    <span>轩的圣诞夜</span>
   </div>
   <nav aria-label="画面控制">
     <button id="music" class="round" aria-label="播放初雪来信" aria-pressed="false" title="播放《初雪来信》 · M">
@@ -39,7 +45,7 @@
     <section id="downloads" class="pop" hidden>
       <button id="card"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>保存互动贺卡<small>HTML</small></button>
       <button id="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m5 19 9-8 7 6"/></svg>保存图片<small>PNG</small></button>
-      <button id="movie"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></svg>录制动画<small>12 秒</small></button>
+      <button id="movie" title="录下树下的小伙伴和许愿时刻"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></svg>录制圣诞树<small>12 秒</small></button>
     </section>
   </nav>
 </header>
@@ -51,15 +57,26 @@
     <span id="palette">松林鎏金</span>
   </div>
   <button id="wish" title="轻点许愿，拖动旋转，长按画面召唤雪橇">
-    <span id="tip" aria-live="polite">轻点许愿 · 长按唤来雪橇</span>
+    <span id="tip" aria-live="polite">点树许愿 · 点小伙伴拆信 · 长按唤来雪橇</span>
   </button>
   <button id="edit" class="pill">
     <svg viewBox="0 0 24 24"><path d="m3 21 13-13M6 18C4 12 9 4 21 3c-.2 4-1.2 7.1-2.8 9.6l-4.5.8 2.8 1.3Q12 19 6 18Z"/></svg>写祝福
   </button>
 </footer>
-<dialog id="editor">
+<dialog id="letter" aria-labelledby="salutation" aria-describedby="message">
+  <button id="close-letter" aria-label="收起信笺" autofocus>
+    <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+  </button>
+  <canvas id="portrait" aria-hidden="true"></canvas>
+  <h1 id="salutation"><span>Dear</span> 轩</h1>
+  <p id="message" aria-live="polite"></p>
+  <div id="senders" role="group" aria-label="选择信笺">
+    <button>邦尼兔</button><button>美乐蒂</button><button lang="en">Hello Kitty</button>
+  </div>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog">
-    <h1>写下圣诞祝福</h1>
+    <h1 id="editor-title">写下圣诞祝福</h1>
     <label for="greeting">祝福会出现在圣诞树下方</label>
     <input id="greeting" maxlength="30" autocomplete="off" placeholder="想和你一起，看每一年的初雪">
     <div class="actions">
@@ -81,6 +98,10 @@ const {cues,chords} = {{cues.json}};
 {{tree.js}}
 {{music.js}}
 {{magic.js}}
+{{ornaments.js}}
+{{companion-art.js}}
+{{companions.js}}
+{{letters.js}}
 {{controls.js}}
 </script>
 <!-- 《初雪来信》吉他单音：Nicholas Brosowsky / tonejs-instruments（Karoryfer、Iowa），https://github.com/nbrosowsky/tonejs-instruments ，CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ ，经剪辑、移调和混音。 -->

@@ -5,13 +5,17 @@ function createRenderer(target){
     const ctx=target.getContext('2d',{alpha:false});
     return {
       resize(){ctx.setTransform(unit,0,0,unit,target.width/2,0)},
+      setSprites(){},
+      upload(){},
       lights(on){ctx.globalCompositeOperation=on?'lighter':'source-over'},
       stamp(el,x,y,w,a=1,h=w,r=0,k=0){
         if(a<.004||w<=0)return;
         ctx.globalAlpha=min(1,a);
-        if(r||k){
+        if(r||k||h<0){
           ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.transform(1,0,k,1,0,0);
-          ctx.drawImage(el,-.5*w,-.5*h,w,h);ctx.restore();
+          if(h<0)ctx.scale(1,-1);
+          const height=abs(h);
+          ctx.drawImage(el,-.5*w,-.5*height,w,height);ctx.restore();
         }else ctx.drawImage(el,x-w*.5,y-h*.5,w,h);
       },
       flush(){}
@@ -68,10 +72,9 @@ function createRenderer(target){
   gl.enable(gl.BLEND);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   let cursor=0, current=null, additive;
-  const textures=[];
+  let sheet;
   function texture(image,mip=false){
-    const tex=gl.createTexture();
-    textures.push(tex);
+    const tex=image.tex||gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -91,27 +94,30 @@ function createRenderer(target){
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cursor/stride);
     cursor=0;
   }
-  function resize(small,large){
-    gl.viewport(0,0,target.width,target.height);
-    gl.uniform2f(view,W,H);
-    while(textures.length)gl.deleteTexture(textures.pop());
+  function setSprites(small){
+    if(sheet)gl.deleteTexture(sheet);
     current=null;
     const atlas=surface(2048);
     const a=atlas.getContext('2d');
     let x=8,y=8,row=0;
-    for(const image of small){
+    for(const image of [...small].sort((left,right)=>right.height-left.height)){
       if(x+image.width+8>atlas.width){y+=row+16;x=8;row=0}
       a.drawImage(image,x,y);
       image.uv=[x/atlas.width,y/atlas.height,image.width/atlas.width,image.height/atlas.height];
       x+=image.width+16;
       row=max(row,image.height);
     }
-    const sheet=texture(atlas,true);
+    sheet=texture(atlas,true);
     for(const image of small)image.tex=sheet;
-    for(const image of large){
-      image.tex=texture(image);
-      image.uv=[0,0,1,1];
-    }
+  }
+  function upload(image){
+    image.tex=texture(image);
+    image.uv=[0,0,1,1];
+  }
+  function resize(images){
+    gl.viewport(0,0,target.width,target.height);
+    gl.uniform2f(view,W,H);
+    images.forEach(upload);
   }
   function blend(on){
     if(on===additive)return;
@@ -129,5 +135,5 @@ function createRenderer(target){
     data[i++]=min(a,1);data[i++]=angle;data[i++]=skew;
     cursor=i;
   }
-  return {resize,lights:blend,stamp:draw,flush};
+  return {resize,setSprites,upload,lights:blend,stamp:draw,flush};
 }

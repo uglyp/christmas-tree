@@ -103,6 +103,8 @@ function heartSlice(n){
 function addSpark(r,a,y,sz,k,force=0){
   const seed=rng();
   const p=polar(r,a,y,sz,k,seed);
+  p.depthFactor=1/(2*radius(y)+.033);
+  p.brightness=.45+.305*smooth(0,.38,y);
   // 心形由一组立体截面组成，轮廓处的星点会更密。
   const [u,v]=heartSlice(rng());
   const reach=.981-.62*pow(rng(),2.93);
@@ -177,7 +179,8 @@ function grow(){
 }
 grow();
 const solid=foliagePoints.concat(gems);
-for(const p of gems)p.ball=true;
+for(const point of gems)point.ball=true;
+for(const point of solid)point.depthFactor=1/(2*radius(point.y)+.022);
 
 function projectSolid(t,rotation,visibility){
   if(visibility<.008)return;
@@ -191,7 +194,7 @@ function projectSolid(t,rotation,visibility){
   }
   solid.sort((a,b)=>a.depth-b.depth);
   for(const p of solid){
-    const front=clamp(.5+p.depth/(2*radius(p.y)+.022));
+    const front=clamp(.5+p.depth*p.depthFactor);
     const d=p.sz*scale*(.9+front*.17);
     const x=p.u*scale, y=crownY+p.v*scale;
     if(p.ball){
@@ -210,6 +213,10 @@ function ribbons(t,rotation,visibility,behind){
     p.depth=p.z*cs-p.x*sn;
     p.u=(p.x*cs+p.z*sn)*(1+p.depth*.102)*scale;
     p.v=crownY+(p.y+p.depth*(.148+state.tilt))*scale;
+    if(behind?p.depth>.006:p.depth<-.006)continue;
+    p.flare=pow(.5+.5*cos(p.seed*33+t*2.2),9)+beat;
+    const mask=behind?smooth(.006,-.006,p.depth):smooth(-.006,.006,p.depth);
+    p.glow=mask*(.34+.66*smooth(-.083,.064,p.depth))*(.83+.17*p.flare);
   }
   for(let strand=-3;strand<=3;strand++){
     let lastX,lastY;
@@ -220,9 +227,7 @@ function ribbons(t,rotation,visibility,behind){
       const y=p.v+strand*(.58+swish)*.0037*scale;
       if(lastX!==undefined){
         const dx=x-lastX,dy=y-lastY,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx);
-        const flare=pow(.5+.5*cos(p.seed*33+t*2.2),9)+beat;
-        const mask=behind?smooth(.006,-.006,p.depth):smooth(-.006,.006,p.depth);
-        const glow=mask*(.34+.66*smooth(-.083,.064,p.depth))*(.83+.17*flare);
+        const {flare,glow}=p;
         const opacity=visibility*glow*(strand===0?.94:.62);
         const centerX=(x+lastX)*.5,centerY=(y+lastY)*.5;
         stamp(strand%2?lights.threadHot:lights.thread,centerX,centerY,len+.72,opacity,scale*(strand===0?.0059:.003),angle);
@@ -295,7 +300,8 @@ function intertwine(t,age,heart){
     stamp(lights.spark,x,y,.086*scale,focus);
   }
   const signed=smooth(1.89,2.65,age)*smooth(4.52,3.93,age);
-  const w=scale*.466*(1+.08*(1-signed));
+  const w=scale*.535*(1+.08*(1-signed));
+  renderer.lights(false);
   stamp(lights.signature,0,center+.025*scale,w,signed,w*320/768,-.049);
 }
 function particles(t,rotation,elapsed,heart,spread){
@@ -310,7 +316,8 @@ function particles(t,rotation,elapsed,heart,spread){
   for(let i=0;i<glitter.length;i++){
     const p=glitter[i];
     let z=p.z*cs-p.x*sn;
-    const depth=clamp(.5+z/(radius(p.y)*2+.033));
+    const depth=.5+z*p.depthFactor;
+    if(depth<=.34&&!spread&&!heart)continue;
     const front=smooth(.34,.76,depth);
     let y=p.y+z*((p.silk?.148:.072)+state.tilt),x=(p.x*cs+p.z*sn)*(1+.102*z);
     if(spread>0 || heart>0){
@@ -325,7 +332,7 @@ function particles(t,rotation,elapsed,heart,spread){
     const twinkle=.56+.44*sin(118*p.seed+t*(1.48+2.86*p.seed));
     const alpha=mix((.11+.84*front),.72,clamp(heart+spread));
     const edges=heart>0?smooth(.008,.13,abs(x)):1;
-    const intensity=alpha*(.36+.64*twinkle)*mix(.45+.305*smooth(0,.38,p.y),.53+.32*edges,heart);
+    const intensity=alpha*(.36+.64*twinkle)*mix(p.brightness,.53+.32*edges,heart);
     if(intensity<.084)continue;
     x*=scale;y=crownY+y*scale;
     const sz=scale*p.sz*(.76+.23*twinkle)*(1-.2*heart);
@@ -386,10 +393,12 @@ function paint(position){
     }
   }
   particles(t,rotation,elapsed,heart,spread<.0001?0:spread);
+  treeCharms(t,rotation,body);
   intertwine(t,elapsed,heart);
   crown(t,body);
   wishLights(t);
   sleigh(t,t-magic.flying);
+  drawCompanions(t,heart,flight);
   snowflakes(t,true);
   bokeh(t,heart);
   pixieDust(t);

@@ -78,9 +78,6 @@ input:focus { border-color:var(--gold) }
   #wish { bottom:43px; height:29px }
   .colors { gap:2px }
 }
-@media(max-width:510px) and (max-height:740px) {
-  #wish { display:none }
-}
 button:disabled { opacity:.48; cursor:default }
 @media(max-height:560px) { #wish { display:none } }
 @media(max-height:400px) { .brand span { display:none } }
@@ -104,11 +101,40 @@ button:disabled { opacity:.48; cursor:default }
   nav { gap:6px }
 }
 @media(max-width:310px) { .brand span { display:none } }
-@media(max-width:510px) and (max-height:740px) and (min-height:560px) {
-  #wish { display:flex; bottom:30px; font-size:10px }
+@media(max-width:510px) and (max-height:740px) {
+  #wish { bottom:30px; font-size:10px }
 }
-@media(max-width:510px) and (max-height:685px) {
-  #wish { bottom:auto; top:47px; position:fixed; width:max-content }
-}
-@media(max-height:560px) { #wish { display:none } }
 @media(prefers-reduced-motion:reduce) { .bars i { animation:none } }
+
+#stationery { position:fixed; inset:0; pointer-events:none }
+#stationery button { position:absolute; left:0; top:0; display:block; border-radius:44%; transition:none; -webkit-touch-callout:none; touch-action:manipulation }
+#letter {
+  width:min(390px,92vw); max-height:90dvh; text-align:center; padding:25px 16px 30px;
+  color:#733846; background:radial-gradient(ellipse at top,#ffdfdf,transparent 58%),#fff8ef;
+  outline:1px solid #e69a95; outline-offset:-9px; border:3px solid #ffdfda; border-radius:24px;
+}
+#letter::before,#letter::after {
+  content:'✦'; position:absolute; color:#d68b75; font-size:19px; left:11%; top:17%;
+}
+#letter::after { left:auto; top:30%; right:15%; font-size:14px }
+#close-letter { position:absolute; right:15px; top:15px; width:36px; height:36px; color:#914857; border-radius:50% }
+#portrait { height:clamp(100px,21vh,178px); max-width:70%; object-fit:contain }
+#salutation { display:flex; align-items:center; justify-content:center; gap:12px; color:#bc3d60; font-size:29px; margin:7px 0 10px }
+#salutation span { font:42px Christmas,cursive; letter-spacing:0 }
+#salutation::before,#salutation::after { content:''; width:35px; height:1px; background:#e19d86 }
+#message { white-space:pre-line; margin:0 auto 21px; font:clamp(13px,3.95vw,16px)/2 "Songti SC",SimSun,serif; letter-spacing:.015em }
+#senders { display:flex; gap:2px; align-items:center; justify-content:center }
+#senders button { padding:0 clamp(7px,3.3vw,16px); height:38px; border-radius:24px; font-size:13px; color:#8d4056 }
+#letter button:focus-visible { outline-color:#a7335a }
+#senders button[aria-pressed=true] { background:#b8375a; color:white }
+@media (max-height:520px) {
+  #letter { padding:16px }
+  #portrait { display:none }
+  #message { line-height:1.65; margin-bottom:10px }
+  #salutation { margin:0 }
+}
+@media (min-width:600px) and (max-height:520px) {
+  #letter[open] { width:min(620px,94vw); display:grid; align-items:center; grid-template-columns:36% 1fr }
+  #portrait { display:block; grid-row:1/4; max-width:100%; height:auto; max-height:200px }
+  #letter::before,#letter::after { display:none }
+}

@@ -98,9 +98,9 @@ const preferences = {
     try{localStorage.setItem('noel:'+key,value)}catch{}
   }
 };
-const defaultText = '想和你一起，看每一年的初雪';
+const defaultText = '轩，想和你一起看每一年的初雪';
 const savedText=preferences.read('text');
-const oldDefault=!cardData.text&&!preferences.read('custom')&&savedText==='愿你岁岁平安，所愿皆成真';
+const oldDefault=!cardData.text&&!preferences.read('custom')&&['愿你岁岁平安，所愿皆成真','想和你一起，看每一年的初雪'].includes(savedText);
 const state = {
   theme:Number(preferences.read('theme')??1), text:savedText&&!oldDefault?savedText:defaultText,
   time:0, angle:0, speed:0, tilt:0, drag:null, paused:matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -134,6 +134,7 @@ function makeSky(){
     bloom(lights.mist,.22*W,616,1.09*W,460,.28);
     bloom(lights.blue,-.24*W,262,1.3*W,590,.12);
   }
+  hangLights(g);
   // 把极光绘成有褶皱的半透明光幕，逐帧做缓慢的横向飘移。
   aurora.width=Math.ceil(W*1.32);
   aurora.height=700;
@@ -245,7 +246,7 @@ function pool(t,pulse){
 function dedication(){
   const el=surface(768,320),g=el.getContext('2d');
   g.textAlign='center';
-  g.font='192px Christmas, cursive';
+  g.font='186px Christmas, cursive';
   g.shadowColor=colors.heart;
   g.shadowBlur=24;
   const ink=g.createLinearGradient(0,70,0,260);
@@ -253,7 +254,9 @@ function dedication(){
   ink.addColorStop(.69,colors.gold);
   ink.addColorStop(1,colors.flame);
   g.fillStyle=ink;
-  g.fillText('For you',371,191,652);
+  g.fillText('For',282,211);
+  g.font='bold 156px "STKaiti","KaiTi","Songti SC","SimSun",serif';
+  g.fillText('轩',533,205);
   return el;
 }
 function makeTitle(){
@@ -286,15 +289,25 @@ function makeTitle(){
     g.drawImage(lights.spark,s*(half+fontSize*.51)-7,103,14,14);
   }
   g.wordSpacing='0px';
-  const font=min(20,max(16,W*.033));
-  const spaced = Array.from(state.text).length<19;
+  const font=min(20,max(16,W*.033,12100/innerHeight));
+  const characters=Array.from(state.text);
+  const spaced=characters.length<19;
   g.font='400 '+font+'px "Songti SC","STSong","Noto Serif CJK SC","PingFang SC",serif';
   if('letterSpacing' in g) g.letterSpacing=(spaced?font*.26:font*.08)+'px';
   const width=min(W*.75,620);
-  const sw=min(width,g.measureText(state.text).width);
+  let lines=[state.text];
+  if(g.measureText(state.text).width>width*1.23){
+    const halfway=Math.ceil(characters.length/2);
+    const split=characters.findIndex((char,index)=>abs(index-halfway)<=2&&/[，。！、？\s,.!]/.test(char));
+    const stop=split<0?halfway:split+1;
+    lines=[characters.slice(0,stop).join('').trim(),characters.slice(stop).join('').trim()];
+  }
+  const sw=min(width,max(...lines.map(line=>g.measureText(line).width)));
   const sy=poemY-captionY+119;
   g.fillStyle='#ffeccc';
-  g.fillText(state.text,0,sy+font*.38,width);
+  lines.forEach((line,index)=>{
+    g.fillText(line,0,sy+font*(.38+(index-(lines.length-1)*.5)*1.4),width);
+  });
   for(const s of [-1,1]){
     const x=s*(sw*.5+19);
     const len=min(W*.1,76);
@@ -314,16 +327,19 @@ function resize(){
   unit=canvas.height/H;
   W=canvas.width/unit;
 
-  narrow=w<=510 && h>560;
-  scale=min(544,W*.935);
-  baseY=689-(narrow?19:0)-.38*max(0,512-scale);
+  narrow=w<=510 && h>420;
+  const extra=smooth(960,500,W);
+  const bottomMargin=narrow?19+smooth(760,570,h)*27:0;
+  baseY=689-bottomMargin-.38*max(0,512-W*.935);
+  const headroom=narrow?max(102,87000/h):95;
+  scale=min(544,W*.935,baseY-37-headroom);
   crownY=baseY-scale-19;
   topY=crownY-18;
-  captionY=baseY+113;
-  poemY=captionY+min(86,max(60,W*.12));
+  captionY=baseY+113+24*extra;
+  poemY=captionY+min(86,max(65,W*.12));
   makeSky();
   makeTitle();
-  renderer.resize([whiteGlow,snowStar,dot,trail,...Object.values(lights).flat(),...foliage,...baubles,starsGold],[nightSky,aurora,lettering]);
+  renderer.resize([nightSky,aurora,lettering]);
 }
 function setTheme(index){
   state.theme=palettes[index]?index:0;
@@ -338,6 +354,7 @@ function setTheme(index){
     lamp:colors.light.map(halo)};
   makeTreeSprites();
   Object.assign(lights,makeMagicSprites());
+  renderer.setSprites([whiteGlow,snowStar,dot,trail,...Object.values(lights).flat(),...foliage,...baubles,starsGold,...charms,...companionArt.parts]);
   document.querySelectorAll('.swatch').forEach((button,i)=>{
     button.setAttribute('aria-pressed',i===state.theme);
     if(i===state.theme)$('palette').textContent=button.getAttribute('aria-label');
