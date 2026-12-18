@@ -1,15 +1,21 @@
 let previous=0, raf=0;
+function requestFrame(){
+  if(!raf)raf=requestAnimationFrame(frame);
+}
 function frame(now){
+  raf=0;
   const dt=previous?min((now-previous)*.001,.1):0;
   previous=now;
-  state.time+=dt;
-  if(!state.drag){
+  effectTime+=dt;
+  if(!state.paused)state.time+=dt;
+  if(!state.paused&&!state.drag){
     state.angle+=dt*(.136+state.speed);
     state.speed*=exp(-3.6*dt);
     state.tilt*=exp(-2.38*dt);
   }
   paint();
-  if(!state.paused)raf=requestAnimationFrame(frame);
+  if(!state.paused||effectTime<effectEnd)requestFrame();
+  else previous=0;
 }
 function replay(){
   if(!canWish())return;
@@ -22,8 +28,9 @@ function togglePause(sync=true){
   state.paused=!state.paused;
   if(sync)pauseSound();
   updatePause();
-  if(state.paused)cancelAnimationFrame(raf);
-  else{previous=0;raf=requestAnimationFrame(frame)}
+  previous=0;
+  if(state.paused){cancelAnimationFrame(raf);raf=0}
+  else requestFrame();
 }
 function updatePause(){
   const button=$('pause');
@@ -37,61 +44,78 @@ function bind(){
   document.querySelectorAll('.swatch').forEach((el,i)=>el.onclick=()=>{
     setTheme(i);preferences.set('theme',i);paint();
   });
-  canvas.onpointerdown=e=>{
-    if(state.drag||e.button!==0)return;
-    canvas.setPointerCapture(e.pointerId);
-    const star=atCrown((e.clientX-innerWidth/2)*H/innerHeight,e.clientY*H/innerHeight);
-    const press=state.drag={started:performance.now(),held:false,x:e.clientX,y:e.clientY,star,id:e.pointerId,turn:state.angle,moved:false,last:e.clientX,stamp:e.timeStamp};
+  const stage=$('stage');
+  for(const button of $('companions').querySelectorAll('button')){
+    button.onclick=event=>{if(event.detail===0)playCompanionEffect(button.id)};
+  }
+  stage.onpointerdown=e=>{
+    if(!e.isPrimary||state.drag||e.button!==0)return;
+    const actor=e.target.closest('#companions button')?.id;
+    stage.setPointerCapture(e.pointerId);
+    const point=scenePoint(e.clientX,e.clientY);
+    const star=atCrown(point.x,point.y);
+    const press=state.drag={started:performance.now(),held:false,x:e.clientX,y:e.clientY,star,actor,
+      slop:e.pointerType==='touch'?12:5,id:e.pointerId,turn:state.angle,moved:false,last:e.clientX,stamp:e.timeStamp};
     state.speed=0;
-    if(canWish())press.timer=setTimeout(()=>{
+    if(!actor&&canWish())press.timer=setTimeout(()=>{
       if(state.drag!==press||press.moved||!canWish())return;
       press.held=true;
       visit();
     },HOLD_MS);
   };
-  canvas.oncontextmenu=e=>e.preventDefault();
-  canvas.onpointermove=e=>{
-    sprinkle(e);
+  stage.oncontextmenu=e=>e.preventDefault();
+  stage.onpointermove=e=>{
     const d=state.drag;
-    if(!d||d.id!==e.pointerId)return;
+    if(!d){if(e.target===canvas)sprinkle(e);return}
+    if(d.id!==e.pointerId||d.held)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
-    if(!d.moved&&Math.hypot(dx,dy)<5)return;
+    if(!d.moved&&Math.hypot(dx,dy)<=d.slop)return;
     clearTimeout(d.timer);
     d.moved=true;
-    const factor=5/min(innerWidth,innerHeight);
+    sprinkle(e);
+    const factor=5/min(stageWidth,stageHeight);
     state.angle=d.turn+dx*factor;
-    state.tilt=Math.max(-.14,Math.min(.14,dy/innerHeight*.4));
+    state.tilt=Math.max(-.14,Math.min(.14,dy/stageHeight*.4));
     const speed=(e.clientX-d.last)*factor*1000/max(8,e.timeStamp-d.stamp);
     state.speed=Math.max(-3,Math.min(3,speed));
     d.last=e.clientX;d.stamp=e.timeStamp;
     if(state.paused)paint();
   };
-  canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+  stage.onlostpointercapture=stage.onpointercancel=e=>{
     if(state.drag?.id!==e.pointerId)return;
     clearTimeout(state.drag.timer);
     state.drag=null;
   };
-  canvas.onpointerup=e=>{
+  stage.onpointerup=e=>{
     const d=state.drag;
     if(!d||d.id!==e.pointerId)return;
     clearTimeout(d.timer);
     state.drag=null;
-    if(!d.moved&&!d.held){
-      if(d.star)visit();
-      else replay();
+    if(!d.moved&&!d.held&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<=d.slop){
+      if(d.actor)playCompanionEffect(d.actor);
+      else if(d.star)visit();
+      else{
+        const point=scenePoint(e.clientX,e.clientY);
+        replay();
+        playTapEffect(point);
+      }
     }
     else if(e.timeStamp-d.stamp>110)state.speed=0;
   };
   let pendingResize;
-  addEventListener('resize',()=>{
+  function queueResize(){
     cancelAnimationFrame(pendingResize);
-    pendingResize=requestAnimationFrame(()=>{resize();paint()});
-  });
+    pendingResize=requestAnimationFrame(()=>{
+      const bounds=canvas.getBoundingClientRect();
+      if(bounds.width!==stageWidth||bounds.height!==stageHeight){resize();paint()}
+    });
+  }
+  new ResizeObserver(queueResize).observe(stage);
+  addEventListener('resize',queueResize);
   canvas.onpointerleave=()=>{magic.over=false;canvas.style.cursor=''};
 }
 async function init(){
   await Promise.all([document.fonts.load('64px Christmas'),$('charms').decode(),...pictures.map(pic=>pic.decode())]);
-  setupLetters();
   makeCharms();
   setTheme(state.theme);
   updatePause();
@@ -99,7 +123,7 @@ async function init(){
   bind();
   toolbar();
   paint();
-  if(!state.paused)raf=requestAnimationFrame(frame);
+  if(!state.paused)requestFrame();
   state.active=true;
 }
 
@@ -118,7 +142,7 @@ function saveFile(blob,ext){
   if(!blob?.size){notice('没有取得画面，请再试一次');return}
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);
-  link.download='轩的圣诞夜 · '+$('palette').textContent+'.'+ext;
+  link.download='圣诞夜 · '+$('palette').textContent+'.'+ext;
   document.body.append(link);
   link.click(); link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
@@ -251,7 +275,7 @@ function toolbar(){
       'M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4');
   });
   addEventListener('keydown',e=>{
-    if(editor.open||$('letter').open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+    if(editor.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
     if(e.key==='Escape'){toggleMenu(false);hideChrome(false)}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();replay()}
     if(e.code==='KeyF')fullView();

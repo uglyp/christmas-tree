@@ -98,15 +98,20 @@ const preferences = {
     try{localStorage.setItem('noel:'+key,value)}catch{}
   }
 };
-const defaultText = '轩，想和你一起看每一年的初雪';
+const defaultText = '想和你一起，看每一年的初雪';
 const savedText=preferences.read('text');
-const oldDefault=!cardData.text&&!preferences.read('custom')&&['愿你岁岁平安，所愿皆成真','想和你一起，看每一年的初雪'].includes(savedText);
+const useSavedText=cardData.text||preferences.read('custom');
 const state = {
-  theme:Number(preferences.read('theme')??1), text:savedText&&!oldDefault?savedText:defaultText,
+  theme:Number(preferences.read('theme')??1), text:useSavedText&&savedText?savedText:defaultText,
   time:0, angle:0, speed:0, tilt:0, drag:null, paused:matchMedia('(prefers-reduced-motion: reduce)').matches,
   start:-100, active:false, recording:false
 };
 let W,H=1000,unit,scale,topY,baseY,crownY,captionY,poemY,narrow,colors,lights;
+let stageWidth,stageHeight;
+function scenePoint(clientX,clientY){
+  const bounds=canvas.getBoundingClientRect();
+  return {x:((clientX-bounds.left)/bounds.width-.5)*W,y:(clientY-bounds.top)/bounds.height*H};
+}
 const random=randomSequence(231225);
 const stars=Array.from({length:640},()=>[random(),random(),random(),random()*TAU]);
 const snow=Array.from({length:450},()=>[random(),random(),random()**2,random()*TAU,random()]);
@@ -254,9 +259,7 @@ function dedication(){
   ink.addColorStop(.69,colors.gold);
   ink.addColorStop(1,colors.flame);
   g.fillStyle=ink;
-  g.fillText('For',282,211);
-  g.font='bold 156px "STKaiti","KaiTi","Songti SC","SimSun",serif';
-  g.fillText('轩',533,205);
+  g.fillText('For you',384,211,660);
   return el;
 }
 function makeTitle(){
@@ -289,7 +292,7 @@ function makeTitle(){
     g.drawImage(lights.spark,s*(half+fontSize*.51)-7,103,14,14);
   }
   g.wordSpacing='0px';
-  const font=min(20,max(16,W*.033,12100/innerHeight));
+  const font=min(20,max(16,W*.033,12100/stageHeight));
   const characters=Array.from(state.text);
   const spaced=characters.length<19;
   g.font='400 '+font+'px "Songti SC","STSong","Noto Serif CJK SC","PingFang SC",serif';
@@ -320,7 +323,10 @@ function makeTitle(){
   }
 }
 function resize(){
-  const w=innerWidth,h=innerHeight;
+  const {width:w,height:h}=canvas.getBoundingClientRect();
+  if(!w||!h)return;
+  stageWidth=w;
+  stageHeight=h;
   const density=min(2.5,devicePixelRatio||1,sqrt(4700000/(w*h)));
   canvas.width=Math.round(w*density);
   canvas.height=Math.round(h*density);
@@ -353,7 +359,7 @@ function setTheme(index){
     wishDots:[colors.heart,colors.gold,colors.flame].map(color=>sprite(24,g=>gradient(g,1,[[0,'#fff3ec'],[.19,color],[.68,color+'ee'],[1,color+'00']]))),
     lamp:colors.light.map(halo)};
   makeTreeSprites();
-  Object.assign(lights,makeMagicSprites());
+  Object.assign(lights,makeMagicSprites(),makeEffectSprites());
   renderer.setSprites([whiteGlow,snowStar,dot,trail,...Object.values(lights).flat(),...foliage,...baubles,starsGold,...charms,...companionArt.parts]);
   document.querySelectorAll('.swatch').forEach((button,i)=>{
     button.setAttribute('aria-pressed',i===state.theme);

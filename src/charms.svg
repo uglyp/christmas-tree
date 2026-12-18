@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 800 200" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 600 200" stroke-linecap="round" stroke-linejoin="round">
 <defs>
   <linearGradient id="gold" x1="0" y1="0" x2=".4" y2="1">
     <stop stop-color="#fffef0"/><stop offset=".23" stop-color="#ffb960"/><stop offset=".55" stop-color="#fffbd6"/><stop offset=".87" stop-color="#ffbe66"/><stop offset="1" stop-color="#fff6c6"/>
@@ -36,16 +36,12 @@
   </g>
 </defs>
 <use href="#bow" transform="translate(100 81)"/>
-<g transform="translate(300 118) scale(.92)">
-  <use href="#heart"/>
-  <use href="#bow" transform="translate(0 -80) scale(.43)"/>
-</g>
-<g transform="translate(500)">
+<g transform="translate(300)">
   <use href="#ear"/><use href="#ear" transform="scale(-1 1)"/>
   <use href="#heart" transform="translate(0 129) scale(.8)"/>
   <use href="#bow" transform="translate(0 127) scale(.5)"/>
 </g>
-<g transform="translate(700 100)">
+<g transform="translate(500 100)">
   <use href="#heart"/>
 </g>
 </svg>

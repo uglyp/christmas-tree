@@ -181,23 +181,22 @@ function canWish(){
   return !state.recording&&state.time-state.start>=6&&state.time-magic.flying>=8.6;
 }
 function atCrown(x,y){
-  return canWish()&&Math.hypot(x,y-topY)<max(23*H/innerHeight,scale*.068);
+  return canWish()&&Math.hypot(x,y-topY)<max(23*H/stageHeight,scale*.068);
 }
 function wishLights(t){
   const age=t-magic.flying;
   if(age<8.6)tip('把这场雪，送给你');
-  else if(t-state.start<6)tip('轩，愿你的心愿都成真');
+  else if(t-state.start<6)tip('愿你的心愿都成真');
   else if(magic.over)tip('轻点树顶，唤来雪橇');
-  else tip('点树许愿 · 点小伙伴拆信 · 长按唤来雪橇');
+  else tip('点树许愿 · 点小伙伴变魔法 · 长按唤来雪橇');
   if(!canWish())return;
   renderer.lights(true);
   const d=state.drag;
   if(magic.over)stamp(lights.amber,0,topY,.34*scale,.41+.12*sin(4*t));
-  if(!d||d.moved||d.held)return;
+  if(!d||d.actor||d.moved||d.held)return;
   const k=clamp((performance.now()-d.started)/HOLD_MS);
   if(k<.1)return;
-  const x=(d.x-innerWidth*.5)*H/innerHeight;
-  const y=d.y*H/innerHeight;
+  const {x,y}=scenePoint(d.x,d.y);
   for(let i=0;i<90;i++){
     const phi=i*2.39996+3.14*k;
     const r=scale*(1-k)*(.04+.15*(i%19)/19);
@@ -209,8 +208,7 @@ function wishLights(t){
 }
 function sprinkle(e){
   if(state.paused||state.recording||e.pointerType==='touch'&&!state.drag)return;
-  const x=(e.clientX-innerWidth/2)*H/innerHeight;
-  const y=e.clientY*H/innerHeight;
+  const {x,y}=scenePoint(e.clientX,e.clientY);
   if(!state.drag){
     magic.over=atCrown(x,y);
     canvas.style.cursor=magic.over?'pointer':'grab';

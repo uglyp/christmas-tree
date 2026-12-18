@@ -15,7 +15,7 @@ def build():
     html = (SRC / 'page.html').read_text(encoding='utf8')
     for name in ['style.css', 'renderer.js', 'scene.js', 'tree.js', 'music.js', 'cues.json',
                  'magic.js', 'ornaments.js', 'companion-art.js', 'companions.js',
-                 'letters.js', 'controls.js', 'OFL.txt']:
+                 'effects.js', 'controls.js', 'OFL.txt']:
         html = html.replace(f'{{{{{name}}}}}', (SRC/name).read_text(encoding='utf8').strip())
     for name in ['winter.webp', 'winter-tall.webp', 'GreatVibes.ttf', 'first-snow.mp3',
                  'charms.svg']:

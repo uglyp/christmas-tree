@@ -214,7 +214,7 @@ function ribbons(t,rotation,visibility,behind){
     p.u=(p.x*cs+p.z*sn)*(1+p.depth*.102)*scale;
     p.v=crownY+(p.y+p.depth*(.148+state.tilt))*scale;
     if(behind?p.depth>.006:p.depth<-.006)continue;
-    p.flare=pow(.5+.5*cos(p.seed*33+t*2.2),9)+beat;
+    p.flare=pow(.5+.5*cos(p.seed*18+t*.48),3)+.16*beat;
     const mask=behind?smooth(.006,-.006,p.depth):smooth(-.006,.006,p.depth);
     p.glow=mask*(.34+.66*smooth(-.083,.064,p.depth))*(.83+.17*p.flare);
   }
@@ -222,7 +222,7 @@ function ribbons(t,rotation,visibility,behind){
     let lastX,lastY;
     for(const p of garland){
       if(behind?p.depth>.006:p.depth<-.006){lastX=undefined;continue}
-      const swish=.48+.49*sin(44*p.seed+t*.76+strand*.76);
+      const swish=.48+.27*sin(44*p.seed+t*.30+strand*.76);
       const x=p.u+strand*(1.34+swish)*.0023*scale;
       const y=p.v+strand*(.58+swish)*.0037*scale;
       if(lastX!==undefined){
@@ -235,6 +235,24 @@ function ribbons(t,rotation,visibility,behind){
       }
       lastX=x;lastY=y;
     }
+  }
+}
+
+// 每颗星只走自己灯带上的一小段。位置随场景时间连续变化，音符只改变亮度。
+const ribbonStars=[[.18,.3],[.34,2.5],[.51,4.1],[.65,1.7],[.79,5.2],[.91,3.6]];
+function ribbonStarPosition(home,phase,t){
+  return (home+.009*sin(t*.37+phase))*(garland.length-1);
+}
+function ribbonStarlight(t,visibility){
+  if(visibility<.01)return;
+  for(const [home,phase] of ribbonStars){
+    const index=ribbonStarPosition(home,phase,t);
+    const a=garland[Math.floor(index)],b=garland[Math.floor(index)+1],fraction=index%1;
+    const depth=mix(a.depth,b.depth,fraction);
+    const alpha=visibility*smooth(-.008,.09,depth)*(.50+.13*sin(t*.71+phase)+.16*beat);
+    const x=mix(a.u,b.u,fraction),y=mix(a.v,b.v,fraction);
+    stamp(lights.lamp[1],x,y,scale*.115,alpha*.74);
+    stamp(lights.spark,x,y,scale*.057,alpha);
   }
 }
 
@@ -329,7 +347,8 @@ function particles(t,rotation,elapsed,heart,spread){
       x+=drift*(p.ax*cos(theta)+p.az*sin(theta)+px*.45);
       y+=drift*(p.ay+sin(p.seed*44+t)*.099);
     }
-    const twinkle=.56+.44*sin(118*p.seed+t*(1.48+2.86*p.seed));
+    const twinkle=p.silk?.74+.26*sin(118*p.seed+t*(.55+.46*p.seed)):
+      .56+.44*sin(118*p.seed+t*(1.48+2.86*p.seed));
     const alpha=mix((.11+.84*front),.72,clamp(heart+spread));
     const edges=heart>0?smooth(.008,.13,abs(x)):1;
     const intensity=alpha*(.36+.64*twinkle)*mix(p.brightness,.53+.32*edges,heart);
@@ -381,17 +400,7 @@ function paint(position){
   ribbons(t,rotation,body,true);
   projectSolid(t,rotation,body);
   ribbons(t,rotation,body,false);
-  if((audioState.playing||position!==undefined)&&body>.01){
-    for(const [cue,note,power] of cues){
-      const age=songPosition-cue;
-      if(age<0)break;
-      if(age>1.68)continue;
-      const point=garland[Math.round(640*(1-age/1.68))];
-      const alpha=power*body*smooth(-.03,.083,point.depth)*smooth(1.68,1.49,age);
-      stamp(lights.lamp[note%3],point.u,point.v,scale*.216,alpha*.83);
-      stamp(lights.spark,point.u,point.v,scale*.105,alpha);
-    }
-  }
+  ribbonStarlight(t,body);
   particles(t,rotation,elapsed,heart,spread<.0001?0:spread);
   treeCharms(t,rotation,body);
   intertwine(t,elapsed,heart);
@@ -402,6 +411,7 @@ function paint(position){
   snowflakes(t,true);
   bokeh(t,heart);
   pixieDust(t);
+  drawTapLights();
   renderer.lights(false);
   stamp(lettering,0,captionY+18.5,W,1,275);
   renderer.flush();

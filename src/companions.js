@@ -23,9 +23,9 @@ function ribbonTug(time){
   const phase=time%4.7;
   return smooth(.55,1.24,phase)*smooth(2.36,1.62,phase);
 }
-function drawKitty(draw,ground,time,look,greet=0){
+function drawKitty(draw,ground,time,look,greet,response){
   const art=companionArt.kitty;
-  const tug=ribbonTug(time);
+  const tug=max(ribbonTug(time),response);
   const breath=sin(time*2.05);
   const torso=joint(ground,0,-8+breath*.65,.032+.06*tug-.065*look);
   draw(art.foot,joint(ground,-11,-6,-.13));
@@ -39,8 +39,10 @@ function drawKitty(draw,ground,time,look,greet=0){
 
   const box=joint(ground,38,-1);
   draw(art.parcel,box);
-  draw(art.knot,joint(box,1,-28-2*tug,-.12-.24*tug,.92));
+  const knot=joint(box,1,-28-2*tug,-.12-.24*tug,.92);
+  draw(art.knot,knot);
   draw(art.arm,joint(torso,15,-30,-1.08-.52*tug+.08*breath));
+  return knot;
 }
 
 const hopLegDuration=4.6;
@@ -110,24 +112,6 @@ function drawMelody(draw,ground,time,look,spin,greet=0){
   return hub;
 }
 
-function drawPortrait(id){
-  const portrait=$('portrait');
-  portrait.width=460;
-  portrait.height=380;
-  const brush=portrait.getContext('2d');
-  brush.imageSmoothingQuality='high';
-  const draw=figurePainter((image,horizontal,vertical,width,height,angle)=>{
-    brush.save();
-    brush.translate(horizontal,vertical);
-    brush.rotate(angle);
-    brush.drawImage(image,-width/2,-height/2,width,height);
-    brush.restore();
-  });
-  if(id==='kitty')drawKitty(draw,figureFrame(210,356,2.94),1.4,0);
-  if(id==='bunny')drawBunny(draw,figureFrame(230,338,3.38),3.4,0,rabbitStep(3.4));
-  if(id==='melody')drawMelody(draw,figureFrame(282,339,2.65),1,.15,.36);
-}
-
 function figureOnIce(id,ground){
   const parts=[];
   const draw=figurePainter((image,horizontal,vertical,width,height,angle)=>{
@@ -158,7 +142,7 @@ function paintFigure({id,parts}){
     left=min(left,horizontal-halfWidth);right=max(right,horizontal+halfWidth);
     top=min(top,vertical-halfHeight);bottom=max(bottom,vertical+halfHeight);
   }
-  placeLetterButton(id,left,top,right,bottom);
+  placeCompanionButton(id,left,top,right,bottom);
 }
 
 function drawCompanions(time,wish,flight){
@@ -181,9 +165,10 @@ function drawCompanions(time,wish,flight){
   const right=figureOnIce('melody',melody);
   const foreground=figureOnIce('bunny',bunny);
   const spin=2.9*time-1.15*cos(time*1.72-.72)+TAU*smooth(.25,4.85,time-state.start);
-  const hub=drawMelody(right.draw,melody,time,look,spin,smooth(.62,1,step.position));
-  drawKitty(left.draw,kitty,time,look,smooth(.37,0,step.position));
-  drawBunny(foreground.draw,bunny,time,look,step);
+  const gust=companionAge('melody');
+  const hub=drawMelody(right.draw,melody,time,look,spin+TAU*2*smooth(0,2.4,gust),smooth(.62,1,step.position));
+  const knot=drawKitty(left.draw,kitty,time,look,smooth(.37,0,step.position),companionResponse('kitty'));
+  drawBunny(foreground.draw,bunny,time,max(look,companionResponse('bunny')),step);
   const figures=[right,left,foreground];
   renderer.lights(false);
   figures.forEach(reflectFigure);
@@ -202,4 +187,5 @@ function drawCompanions(time,wish,flight){
   renderer.lights(true);
   stamp(lights.lamp[1],hub.horizontal,hub.vertical,melody.size*34,.18+.20*look);
   stamp(lights.spark,hub.horizontal,hub.vertical,melody.size*10,.55+.30*look);
+  companionEffects(knot,bunny,hub);
 }

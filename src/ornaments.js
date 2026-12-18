@@ -3,7 +3,7 @@ const ornaments=[];
 for(const [level,count,offset] of [[.185,3,.1],[.34,4,.8],[.5,5,.62],[.671,6,.17],[.837,7,.49]]){
   for(let index=0;index<count;index++){
     const angle=offset+TAU*index/count;
-    const kind=[0,3,2,0,2,3,0][(index+count)%7];
+    const kind=[0,2,1,0,1,2,0][(index+count)%7];
     ornaments.push({level,angle,kind,reach:radius(level)*.985});
   }
 }
@@ -11,18 +11,10 @@ for(const [level,count,offset] of [[.185,3,.1],[.34,4,.8],[.5,5,.62],[.671,6,.17
 function makeCharms(){
   const strip=$('charms');
   const side=strip.naturalHeight;
-  for(let index=0;index<4;index++){
+  for(let index=0;index<strip.naturalWidth/side;index++){
     const tile=surface(side);
     const context=tile.getContext('2d');
     context.drawImage(strip,index*side,0,side,side,0,0,side,side);
-    if(index===1){
-      context.textAlign='center';
-      context.fillStyle='#fffadf';
-      context.shadowBlur=10;
-      context.shadowColor='#8f0c3f';
-      context.font='bold 122px "STKaiti","KaiTi","Songti SC","SimSun",serif';
-      context.fillText('轩',side/2,side*.72);
-    }
     charms.push(tile);
   }
 }
@@ -36,17 +28,11 @@ function treeCharms(time,rotation,visibility){
     const depth=reach*facing;
     const horizontal=reach*sin(angle+rotation)*(1+depth*.102);
     const vertical=level+depth*(.072+state.tilt);
-    const gap=Math.hypot(horizontal,vertical-.501);
-    const opacity=visibility*smooth(.24,.55,facing)*smooth(.099,.148,gap);
-    const size=scale*(kind===3?.071:.104)*(.8+.2*facing);
+    const opacity=visibility*smooth(.24,.55,facing);
+    const size=scale*(kind===2?.071:.104)*(.8+.2*facing);
     const sway=.13*sin(angle+time*1.36)+.065*sin(angle+rotation);
     stamp(charms[kind],horizontal*scale,crownY+vertical*scale,size,opacity,size,sway);
   }
-  const middle=crownY+scale*.501;
-  const size=scale*(.186+.005*beat);
-  stamp(charms[1],0,middle,size,visibility,size,.032*sin(time*1.25));
-  renderer.lights(true);
-  stamp(lights.spark,-size*.297,middle-size*.062,size*.44,visibility*(.53+.46*sin(time*2.3)));
 }
 
 function hangLights(context){
@@ -105,7 +91,7 @@ function hangLights(context){
       const large=diameter>40;
       const width=size*diameter;
       light(lights.lamp[large?0:2],horizontal,bottom,width*2.95,.7);
-      light(large?charms[3]:starsGold,horizontal,bottom,width,1);
+      light(large?charms[2]:starsGold,horizontal,bottom,width,1);
       if(large)light(charms[0],horizontal,bottom-width*.48,width*.89,1);
       light(lights.spark,horizontal+width*.18,bottom-width*.11,width*.57,.9);
     }
